@@ -14,6 +14,22 @@ const eslintConfig = defineConfig([
       "react/self-closing-comp": "error",
     },
   },
+  {
+    files: ["src/**/*.{ts,tsx}"],
+    rules: {
+      "no-restricted-imports": [
+        "error",
+        {
+          patterns: [
+            {
+              regex: "(^|/)\\.\\.(/|$)",
+              message: "상위 폴더는 @/ 절대 경로로 import하세요.",
+            },
+          ],
+        },
+      ],
+    },
+  },
   prettier,
   // Override default ignores of eslint-config-next.
   globalIgnores([
