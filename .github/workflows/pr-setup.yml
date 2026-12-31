@@ -1,0 +1,74 @@
+name: PR Setup
+
+on:
+  pull_request:
+    types:
+      - opened
+      - reopened
+      - ready_for_review
+
+permissions:
+  issues: write
+  pull-requests: write
+
+jobs:
+  configure:
+    if: github.event.pull_request.draft == false
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Add assignee and labels
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const { owner, repo } = context.repo;
+            const pullRequest = context.payload.pull_request;
+            const pullRequestNumber = pullRequest.number;
+            const author = pullRequest.user.login;
+            const branchName = pullRequest.head.ref.toLowerCase();
+            const LABEL_BY_TYPE = {
+              init: '⚙️ INIT',
+              feat: '✨ FEAT',
+              fix: '💦 FIX',
+              refactor: '♻ REFACTOR',
+              style: '🎨 STYLE',
+              docs: '📄 DOCS',
+              chore: '🧹 CHORE',
+            };
+            const LABEL_BY_AUTHOR = {
+              hycho04: '🐱현영',
+              ahyohyo: '🐯효정',
+              kimxeesoo: '🐻희수',
+              minsik1014: '👻민식',
+            };
+            const branchType = branchName.split('/')[0];
+            const typeLabel = Object.hasOwn(LABEL_BY_TYPE, branchType)
+              ? LABEL_BY_TYPE[branchType]
+              : undefined;
+            const authorLabel = Object.hasOwn(LABEL_BY_AUTHOR, author)
+              ? LABEL_BY_AUTHOR[author]
+              : undefined;
+            const repoLabels = await github.paginate(
+              github.rest.issues.listLabelsForRepo,
+              { owner, repo, per_page: 100 },
+            );
+            const existingLabelNames = new Set(
+              repoLabels.map((label) => label.name.toLowerCase()),
+            );
+            const labels = [typeLabel, authorLabel].filter(
+              (label) => label && existingLabelNames.has(label.toLowerCase()),
+            );
+            if (labels.length > 0) {
+              await github.rest.issues.addLabels({
+                owner,
+                repo,
+                issue_number: pullRequestNumber,
+                labels,
+              });
+            }
+            await github.rest.issues.addAssignees({
+              owner,
+              repo,
+              issue_number: pullRequestNumber,
+              assignees: [author],
+            });
