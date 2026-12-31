@@ -28,6 +28,7 @@ init/project-setup/#2
 feat/peer-review/#12
 fix/score-display/#21
 refactor/evaluation-hooks/#24
+style/button-layout/#18
 docs/code-convention/#30
 ```
 
