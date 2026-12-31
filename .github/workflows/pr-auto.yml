@@ -18,8 +18,6 @@ jobs:
     steps:
       - name: Add assignee, label, and reviewer
         uses: actions/github-script@v7
-        env:
-          DEFAULT_REVIEWERS: hycho04,ahyohyo,minsik1014,kimxeesoo
         with:
           github-token: ${{ secrets.GITHUB_TOKEN }}
           script: |
@@ -50,7 +48,16 @@ jobs:
             const authorLabel = Object.hasOwn(LABEL_BY_AUTHOR, author)
               ? LABEL_BY_AUTHOR[author]
               : undefined;
-            const labels = [typeLabel, authorLabel].filter(Boolean);
+            const repoLabels = await github.paginate(
+              github.rest.issues.listLabelsForRepo,
+              { owner, repo, per_page: 100 },
+            );
+            const existingLabelNames = new Set(
+              repoLabels.map((label) => label.name.toLowerCase()),
+            );
+            const labels = [typeLabel, authorLabel].filter(
+              (label) => label && existingLabelNames.has(label.toLowerCase()),
+            );
             if (labels.length > 0) {
               await github.rest.issues.addLabels({
                 owner,
@@ -65,10 +72,9 @@ jobs:
               issue_number: pullRequestNumber,
               assignees: [author],
             });
-            const reviewerCandidates = process.env.DEFAULT_REVIEWERS
-              .split(',')
-              .map((reviewer) => reviewer.trim())
-              .filter((reviewer) => reviewer && reviewer !== author);
+            const reviewerCandidates = Object.keys(LABEL_BY_AUTHOR).filter(
+              (reviewer) => reviewer !== author,
+            );
             for (let index = reviewerCandidates.length - 1; index > 0; index -= 1) {
               const randomIndex = Math.floor(Math.random() * (index + 1));
               [reviewerCandidates[index], reviewerCandidates[randomIndex]] =
