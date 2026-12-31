@@ -1,4 +1,4 @@
-name: Configure pull request
+name: PR Setup
 
 on:
   pull_request_target:
