@@ -57,6 +57,21 @@ export const EvaluationCard = ({ title }: EvaluationCardProps) => {
 - 화면 크기에 맞춰 반응형 클래스를 사용합니다.
 - 전역 스타일은 `src/app/globals.css`에서 관리합니다.
 
+## SVG Icons
+
+1. SVG 원본을 `src/assets/icons`에 저장합니다. 파일명은 `arrow-left.svg`처럼 소문자로 시작하는 kebab-case를 사용합니다.
+2. 프로젝트 루트에서 `pnpm icons`를 실행하면 `src/shared/components/icons`에 TypeScript 컴포넌트가 생성됩니다.
+3. 생성된 컴포넌트를 named import로 가져옵니다.
+
+```tsx
+import { ArrowLeft } from "@/shared/components/icons/arrow-left";
+
+<ArrowLeft width={20} height={20} aria-hidden="true" />;
+```
+
+- 아이콘을 수정할 때는 SVG 원본을 수정하고 다시 생성합니다. 원본과 생성 파일을 함께 커밋합니다.
+- 아이콘을 삭제하거나 이름을 바꿀 때는 이전 이름으로 생성된 컴포넌트도 삭제합니다.
+
 ## Import
 
 - 외부 패키지, 내부 모듈, 상대 경로 순서로 작성합니다.

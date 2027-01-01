@@ -12,6 +12,7 @@
     "lint": "eslint",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
+    "icons": "svgr --filename-case kebab --no-index --out-dir src/shared/components/icons -- src/assets/icons && prettier --write src/shared/components/icons",
     "storybook": "storybook dev -p 6006",
     "build-storybook": "storybook build",
     "prepare": "husky"
@@ -26,6 +27,7 @@
   },
   "devDependencies": {
     "@storybook/nextjs-vite": "11.1.2",
+    "@svgr/cli": "8.1.0",
     "@tailwindcss/turbopack": "4.3.3",
     "@tailwindcss/vite": "4.3.3",
     "@tanstack/react-query-devtools": "^5.109.0",
