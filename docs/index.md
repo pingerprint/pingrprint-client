@@ -8,6 +8,7 @@ Pingrprint 프론트엔드의 프로젝트 구조와 개발 컨벤션을 관리�
 | --- | --- |
 | [Repository Structure](./architecture/repo-structure.md) | 저장소 구조 |
 | [App Structure](./architecture/app-structure.md) | 앱 구조 및 도메인 구분 |
+| [Data Layer](./architecture/data-layer.md) | API 클라이언트 사용법 및 재시도 정책 |
 
 ## Conventions
 
