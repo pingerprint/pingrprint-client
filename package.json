@@ -2,6 +2,9 @@
   "name": "pingrprint-client",
   "version": "0.1.0",
   "private": true,
+  "engines": {
+    "node": ">=22.22.1 <23 || >=24"
+  },
   "scripts": {
     "dev": "next dev",
     "build": "next build",
@@ -10,7 +13,8 @@
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "storybook": "storybook dev -p 6006",
-    "build-storybook": "storybook build"
+    "build-storybook": "storybook build",
+    "prepare": "husky"
   },
   "dependencies": {
     "@fontsource/poppins": "^6.0.0",
@@ -25,12 +29,14 @@
     "@tailwindcss/turbopack": "4.3.3",
     "@tailwindcss/vite": "4.3.3",
     "@tanstack/react-query-devtools": "^5.109.0",
-    "@types/node": "^20",
+    "@types/node": "^22",
     "@types/react": "^19",
     "@types/react-dom": "^19",
     "eslint": "^10",
     "eslint-config-next": "16.5.3",
     "eslint-config-prettier": "^10.2.0",
+    "husky": "^9.1.7",
+    "lint-staged": "^17.7.1",
     "prettier": "^3.10.3",
     "prettier-plugin-tailwindcss": "^0.8.1",
     "storybook": "11.1.2",
