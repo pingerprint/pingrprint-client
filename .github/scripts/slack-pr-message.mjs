@@ -2,9 +2,7 @@ const escapeSlackText = (text) =>
   text.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;");
 
 const getSummary = (body) => {
-  const lines = (body ?? "")
-    .replace(/<!--[\s\S]*?-->/g, "")
-    .split(/\r?\n/);
+  const lines = (body ?? "").replace(/<!--[\s\S]*?-->/g, "").split(/\r?\n/);
   const heading = lines.findIndex((line) =>
     /^#{1,6}\s+(?:📌\s*)?Summary\s*$/i.test(line.trim()),
   );
@@ -49,31 +47,45 @@ const linkButton = (label, url) => ({
   elements: [{ type: "button", text: plainText(label), url }],
 });
 
-export const buildPrMessage = ({ pullRequest, members, blockId, merged }) => {
+const PR_HEADINGS = {
+  review: "공주님들 앞으로 리뷰 요청이 도착했어요 💌",
+  summary: "PR 진행 소식이 도착했어요 💌",
+  merged: "🎉 머지 완료",
+};
+
+export const buildPrMessage = ({ pullRequest, members, blockId, status }) => {
   const author = pullRequest.user.login;
-  const reviewers = [...members].filter(([login]) => login !== author);
-  const heading = merged
-    ? "🎉 머지 완료"
-    : "공주님들 앞으로 리뷰 요청이 도착했어요 💌";
+  const heading = PR_HEADINGS[status];
   const title = `#${pullRequest.number} ${pullRequest.title}`;
   const summary = getSummary(pullRequest.body);
   const details = [title];
   if (summary) details.push(`Summary · ${summary}`);
   details.push(`Author · ${getName(members, author)}`);
 
-  const reviewerNames = reviewers.map(([, member]) => member.name).join(", ");
-  const reviewerLine = merged
-    ? plainText(reviewerNames)
-    : markdownText(reviewers.map(([, member]) => `<@${member.id}>`).join(" "));
+  const text = [heading, ...details];
+  const blocks = [
+    { type: "header", block_id: blockId, text: plainText(heading) },
+    { type: "section", text: plainText(details.join("\n")) },
+  ];
+
+  if (status !== "summary") {
+    const reviewers = [...members].filter(([login]) => login !== author);
+    const names = reviewers.map(([, member]) => member.name).join(", ");
+    const reviewerLine =
+      status === "review"
+        ? markdownText(
+            reviewers.map(([, member]) => `<@${member.id}>`).join(" "),
+          )
+        : plainText(names);
+    text.push(names);
+    blocks.push({ type: "section", text: reviewerLine });
+  }
+
+  blocks.push(linkButton("PR 보기", pullRequest.html_url));
 
   return {
-    text: [heading, ...details, reviewerNames].map(escapeSlackText).join("\n"),
-    blocks: [
-      { type: "header", block_id: blockId, text: plainText(heading) },
-      { type: "section", text: plainText(details.join("\n")) },
-      { type: "section", text: reviewerLine },
-      linkButton("PR 보기", pullRequest.html_url),
-    ],
+    text: text.map(escapeSlackText).join("\n"),
+    blocks,
   };
 };
 

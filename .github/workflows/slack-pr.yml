@@ -38,4 +38,4 @@ jobs:
             const { notifyPullRequest } = await import(
               `${process.env.GITHUB_WORKSPACE}/.github/scripts/slack-pr-notifications.mjs`
             );
-            await notifyPullRequest({ github, context, core });
+            await notifyPullRequest({ github, context });

@@ -9,6 +9,7 @@ const COMMENT_NOTICE =
 const CHANNEL_ID = /^[CG][A-Z0-9]+$/;
 const USER_ID = /^[UW][A-Z0-9]+$/;
 const MESSAGE_TS = /^\d+\.\d{6}$/;
+const WORKFLOW_PATH = ".github/workflows/slack-pr.yml";
 
 const readConfig = (rawConfig) => {
   const { channel, members } = JSON.parse(rawConfig);
@@ -24,7 +25,9 @@ const readConfig = (rawConfig) => {
         !member.name.trim(),
     )
   ) {
-    throw new Error("SLACK_PR_CONFIG requires a channel and four Slack members.");
+    throw new Error(
+      "SLACK_PR_CONFIG requires a channel and four Slack members.",
+    );
   }
 
   return { channel, members: new Map(entries) };
@@ -154,7 +157,9 @@ const findThread = async (github, pullRequestParams) => {
         marker.slice(COMMENT_PREFIX.length, -COMMENT_SUFFIX.length),
       );
       if (!CHANNEL_ID.test(thread.channel) || !MESSAGE_TS.test(thread.ts)) {
-        throw new Error("The Slack thread marker contains an invalid channel or timestamp.");
+        throw new Error(
+          "The Slack thread marker contains an invalid channel or timestamp.",
+        );
       }
       return thread;
     }
@@ -176,10 +181,38 @@ const saveThread = async (github, pullRequestParams, channel, ts) => {
   return thread;
 };
 
+const wasReadyAfterActivation = async (github, repo, pullRequest) => {
+  // The first workflow commit on the default branch marks the rollout.
+  const commits = await github.paginate(github.rest.repos.listCommits, {
+    ...repo,
+    path: WORKFLOW_PATH,
+    per_page: 100,
+  });
+  const activatedAt = Date.parse(commits.at(-1)?.commit?.committer?.date);
+  if (!Number.isFinite(activatedAt)) return false;
+  if (Date.parse(pullRequest.created_at) >= activatedAt) return true;
+
+  // A draft opened before rollout can still become ready for review afterward.
+  for await (const { data: events } of github.paginate.iterator(
+    github.rest.issues.listEventsForTimeline,
+    { ...repo, issue_number: pullRequest.number, per_page: 100 },
+  )) {
+    if (
+      events.some(
+        ({ event, created_at }) =>
+          event === "ready_for_review" && Date.parse(created_at) >= activatedAt,
+      )
+    ) {
+      return true;
+    }
+  }
+
+  return false;
+};
+
 export const notifyPullRequest = async ({
   github,
   context,
-  core,
   env = process.env,
   fetch = globalThis.fetch,
 }) => {
@@ -198,7 +231,10 @@ export const notifyPullRequest = async ({
   if (!members.has(pullRequest.user.login)) return;
 
   const slack = createSlackClient(token, fetch);
-  const pullRequestParams = { ...context.repo, issue_number: pullRequest.number };
+  const pullRequestParams = {
+    ...context.repo,
+    issue_number: pullRequest.number,
+  };
   const messageKey = `github-pr-${context.payload.repository.id}-${pullRequest.number}`;
   const openBlock = `${messageKey}-open`;
   const mergedBlock = `${messageKey}-merged`;
@@ -212,33 +248,42 @@ export const notifyPullRequest = async ({
       [openBlock, mergedBlock],
     );
     if (existing) {
-      thread = await saveThread(github, pullRequestParams, channel, existing.ts);
+      thread = await saveThread(
+        github,
+        pullRequestParams,
+        channel,
+        existing.ts,
+      );
     }
   }
 
-  if (event.type === "opened") {
-    if (thread) return;
-
+  let initialStatus;
+  if (!thread) {
     const { data: latest } = await github.rest.pulls.get({
       ...context.repo,
       pull_number: pullRequest.number,
     });
-    if (latest.draft || latest.state !== "open") return;
+    const isReady = !latest.draft && latest.state === "open";
+    if (event.type === "opened" && !isReady) return;
+
+    const shouldRequestReview =
+      isReady &&
+      (event.type === "opened" ||
+        (await wasReadyAfterActivation(github, context.repo, latest)));
+    initialStatus = latest.merged ? "merged" : "summary";
+    if (shouldRequestReview) initialStatus = "review";
 
     const message = buildPrMessage({
       pullRequest: latest,
       members,
-      blockId: openBlock,
+      blockId: initialStatus === "merged" ? mergedBlock : openBlock,
+      status: initialStatus,
     });
     const posted = await slack.postMessage({ channel, ...message });
-    await saveThread(github, pullRequestParams, channel, posted.ts);
-    return;
+    thread = await saveThread(github, pullRequestParams, channel, posted.ts);
   }
 
-  if (!thread) {
-    core.info(`PR #${pullRequest.number} has no Slack thread.`);
-    return;
-  }
+  if (event.type === "opened") return;
 
   const replyBlock = `${messageKey}-${event.key}`;
   // The event-specific block also lets reruns detect replies already sent.
@@ -249,17 +294,22 @@ export const notifyPullRequest = async ({
   );
   if (existingReply) return;
 
-  if (event.type === "merged") {
+  if (event.type === "merged" && initialStatus !== "merged") {
     const mergedMessage = buildPrMessage({
       pullRequest,
       members,
       blockId: mergedBlock,
-      merged: true,
+      status: "merged",
     });
     await slack.request("chat.update", { ...thread, ...mergedMessage });
   }
 
-  const reply = buildPrReply({ event, pullRequest, members, blockId: replyBlock });
+  const reply = buildPrReply({
+    event,
+    pullRequest,
+    members,
+    blockId: replyBlock,
+  });
   await slack.postMessage({
     channel: thread.channel,
     thread_ts: thread.ts,
