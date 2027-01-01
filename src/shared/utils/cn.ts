@@ -8,7 +8,9 @@ const isSpacingToken = (value: string) => /^ds-\d+$/.test(value);
 
 const isRadiusToken = (value: string) => /^ds-(\d+|full)$/.test(value);
 
-const borderWidths = ["ds-1", "ds-1_5", "ds-2"];
+const isBorderWidthToken = (value: string) => /^ds-\d+(_\d+)?$/.test(value);
+
+const borderWidths = [isBorderWidthToken];
 
 const mergeClasses = extendTailwindMerge({
   extend: {
@@ -18,6 +20,8 @@ const mergeClasses = extendTailwindMerge({
       radius: [isRadiusToken],
     },
     classGroups: {
+      "divide-x": [{ "divide-x": borderWidths }],
+      "divide-y": [{ "divide-y": borderWidths }],
       "border-w": [{ border: borderWidths }],
       "border-w-x": [{ "border-x": borderWidths }],
       "border-w-y": [{ "border-y": borderWidths }],
