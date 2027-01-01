@@ -14,7 +14,7 @@ const createQueryClient = () =>
     defaultOptions: {
       queries: {
         staleTime: 30_000,
-        retry: shouldRetryQuery,
+        retry: isServer ? false : shouldRetryQuery,
         refetchOnWindowFocus: true,
         refetchOnReconnect: true,
       },
