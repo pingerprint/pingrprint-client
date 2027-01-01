@@ -80,11 +80,12 @@
 @theme inline {
   --color-label-normal: var(--atomic-gray-80);
   --color-label-strong: var(--atomic-gray-60);
-  --color-label-weak: var(--atomic-gray-40);
+  /* 텍스트는 16px 이상에서 사용하고, 기본 아이콘에도 적용합니다. */
+  --color-label-weak: var(--atomic-gray-45);
   --color-label-alternative: var(--atomic-gray-15);
   --color-label-assistive: var(--atomic-gray-10);
   --color-label-reversal: var(--atomic-common-white);
-  --color-label-primary: var(--atomic-primary-50);
+  --color-label-primary: var(--atomic-primary-60);
   --color-label-secondary: var(--atomic-secondary-30);
   --color-bg-common: var(--atomic-common-white);
   --color-bg-elevate: var(--atomic-gray-5);
