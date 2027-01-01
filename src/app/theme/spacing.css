@@ -1,0 +1,29 @@
+@theme {
+  --spacing-ds-2: 2px;
+  --spacing-ds-4: 4px;
+  --spacing-ds-6: 6px;
+  --spacing-ds-8: 8px;
+  --spacing-ds-12: 12px;
+  --spacing-ds-16: 16px;
+  --spacing-ds-20: 20px;
+  --spacing-ds-24: 24px;
+  --spacing-ds-32: 32px;
+  --spacing-ds-40: 40px;
+  --spacing-ds-48: 48px;
+  --spacing-ds-64: 64px;
+  --spacing-ds-80: 80px;
+  --spacing-ds-96: 96px;
+
+  --radius-ds-2: 2px;
+  --radius-ds-4: 4px;
+  --radius-ds-6: 6px;
+  --radius-ds-8: 8px;
+  --radius-ds-12: 12px;
+  --radius-ds-16: 16px;
+  --radius-ds-24: 24px;
+  --radius-ds-full: 9999px;
+
+  --border-width-ds-1: 1px;
+  --border-width-ds-1_5: 1.5px;
+  --border-width-ds-2: 2px;
+}
