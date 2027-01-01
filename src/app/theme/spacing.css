@@ -27,7 +27,3 @@
   --border-width-ds-1_5: 1.5px;
   --border-width-ds-2: 2px;
 }
-
-@utility border-ds-* {
-  border-width: --value(--border-width-ds-*);
-}
