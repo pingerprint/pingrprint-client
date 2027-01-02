@@ -42,11 +42,23 @@ const getNotification = (context) => {
   if (!pullRequest || pullRequest.draft) return null;
 
   if (context.eventName === "pull_request_review" && action === "submitted") {
-    if (!["approved", "changes_requested"].includes(review.state)) return null;
+    const { state, user: reviewer } = review;
+    if (!["approved", "changes_requested", "commented"].includes(state)) {
+      return null;
+    }
+    if (
+      state === "commented" &&
+      (reviewer.type === "Bot" ||
+        reviewer.login.endsWith("[bot]") ||
+        reviewer.login.toLowerCase() === pullRequest.user.login.toLowerCase())
+    ) {
+      return null;
+    }
+
     return {
-      type: review.state,
+      type: state,
       key: `review-${review.id}`,
-      actor: review.user.login,
+      actor: reviewer.login,
       url: review.html_url,
     };
   }

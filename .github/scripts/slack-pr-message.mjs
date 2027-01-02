@@ -125,12 +125,15 @@ export const buildPrReply = ({ event, pullRequest, members, blockId }) => {
     case "changes_requested":
       text = `✏️ ${actor}이 수정을 요청했어요.`;
       break;
+    case "commented":
+      text = `💬 ${actor}이 리뷰를 남겼어요.`;
+      break;
     default:
       throw new Error(`Unsupported Slack reply event: ${event.type}`);
   }
 
   const section = { type: "section", block_id: blockId, text: plainText(text) };
-  if (event.type !== "changes_requested") {
+  if (event.type !== "changes_requested" && event.type !== "commented") {
     return { text: escapeSlackText(text), blocks: [section] };
   }
 
