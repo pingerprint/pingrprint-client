@@ -1,0 +1,41 @@
+name: Slack PR Notifications
+
+on:
+  pull_request:
+    types: [opened, ready_for_review, closed]
+  pull_request_review:
+    types: [submitted]
+
+permissions:
+  contents: read
+  pull-requests: write
+
+jobs:
+  notify:
+    if: github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    concurrency:
+      group: slack-pr-${{ github.event.pull_request.number }}
+      queue: max
+
+    steps:
+      - name: Check out notification script from the default branch
+        uses: actions/checkout@v7
+        with:
+          ref: refs/heads/${{ github.event.repository.default_branch }}
+          persist-credentials: false
+
+      - name: Send Slack notification
+        # The script becomes available on the default branch after this PR merges.
+        if: hashFiles('.github/scripts/slack-pr-notifications.mjs') != ''
+        uses: actions/github-script@v9
+        env:
+          SLACK_BOT_TOKEN: ${{ secrets.SLACK_BOT_TOKEN }}
+          SLACK_PR_CONFIG: ${{ vars.SLACK_PR_CONFIG }}
+        with:
+          script: |
+            const { notifyPullRequest } = await import(
+              `${process.env.GITHUB_WORKSPACE}/.github/scripts/slack-pr-notifications.mjs`
+            );
+            await notifyPullRequest({ github, context });
