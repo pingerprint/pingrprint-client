@@ -53,6 +53,14 @@ const PR_HEADINGS = {
   merged: "🎉 머지 완료",
 };
 
+const getReviewers = (members, author) =>
+  [...members]
+    .filter(([login]) => login !== author)
+    .map(([, member]) => member);
+
+const mentionReviewers = (reviewers) =>
+  markdownText(reviewers.map(({ id }) => `<@${id}>`).join(" "));
+
 export const buildPrMessage = ({ pullRequest, members, blockId, status }) => {
   const author = pullRequest.user.login;
   const heading = PR_HEADINGS[status];
@@ -69,14 +77,10 @@ export const buildPrMessage = ({ pullRequest, members, blockId, status }) => {
   ];
 
   if (status !== "summary") {
-    const reviewers = [...members].filter(([login]) => login !== author);
-    const names = reviewers.map(([, member]) => member.name).join(", ");
+    const reviewers = getReviewers(members, author);
+    const names = reviewers.map(({ name }) => name).join(", ");
     const reviewerLine =
-      status === "review"
-        ? markdownText(
-            reviewers.map(([, member]) => `<@${member.id}>`).join(" "),
-          )
-        : plainText(names);
+      status === "review" ? mentionReviewers(reviewers) : plainText(names);
     text.push(names);
     blocks.push({ type: "section", text: reviewerLine });
   }
@@ -86,6 +90,24 @@ export const buildPrMessage = ({ pullRequest, members, blockId, status }) => {
   return {
     text: text.map(escapeSlackText).join("\n"),
     blocks,
+  };
+};
+
+export const buildReviewRequestReply = ({ pullRequest, members, blockId }) => {
+  const reviewers = getReviewers(members, pullRequest.user.login);
+  const names = reviewers.map(({ name }) => name).join(", ");
+
+  return {
+    text: escapeSlackText(`${PR_HEADINGS.review}\n${names}`),
+    blocks: [
+      {
+        type: "header",
+        block_id: blockId,
+        text: plainText(PR_HEADINGS.review),
+      },
+      { type: "section", text: mentionReviewers(reviewers) },
+      linkButton("PR 보기", pullRequest.html_url),
+    ],
   };
 };
 
