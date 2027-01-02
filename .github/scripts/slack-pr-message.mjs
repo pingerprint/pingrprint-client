@@ -112,7 +112,8 @@ export const buildReviewRequestReply = ({ pullRequest, members, blockId }) => {
 };
 
 export const buildPrReply = ({ event, pullRequest, members, blockId }) => {
-  const actor = getName(members, event.actor);
+  const name = getName(members, event.actor).trimEnd();
+  const actor = name.endsWith("님") ? name : `${name}님`;
   let text;
 
   switch (event.type) {
